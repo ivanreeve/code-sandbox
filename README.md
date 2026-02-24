@@ -18,7 +18,35 @@ agent.py → OpenRouter LLM → run_code tool call
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) — Python package manager
 - [Docker](https://docs.docker.com/engine/install/) — must be running
+- [gVisor](https://gvisor.dev/docs/user_guide/install/) — userspace kernel for syscall isolation
 - An [OpenRouter](https://openrouter.ai/) API key
+
+### Install gVisor
+
+```bash
+curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list
+sudo apt-get update && sudo apt-get install -y runsc
+```
+
+Register `runsc` as a Docker runtime in `/etc/docker/daemon.json`:
+
+```json
+{
+  "runtimes": {
+    "runsc": {
+      "path": "/usr/bin/runsc",
+      "runtimeArgs": ["--platform=kvm"]
+    }
+  }
+}
+```
+
+Then restart Docker:
+
+```bash
+sudo systemctl restart docker
+```
 
 Pull the sandbox image ahead of time to avoid delay on first run:
 
@@ -46,7 +74,7 @@ OPENROUTER_API_KEY=sk-or-...
 uv run agent.py
 ```
 
-The agent will spawn the MCP server automatically. You should see something like:
+The agent will spawn the MCP server automatically. You should see:
 
 ```
 User: Calculate the first 10 fibonacci numbers using Python code.
